@@ -16,6 +16,10 @@ Your feature branch
 
 Do not run dev and production from the same container or `.env` file.
 
+## Automatic deployment
+
+After the one-time EC2 and GitHub Secrets setup, pushing to `production` deploys this application automatically through GitHub Actions. You can also run it manually from GitHub Actions. Follow [deploymentFile.md](../deployment/deploymentFile.md). You no longer need to SSH into EC2 to deploy each change.
+
 ## Project structure
 
 ```text

@@ -1,5 +1,7 @@
 services:
   api:
+    # Local: build this project. EC2 CI/CD: pull the immutable APP_IMAGE from ECR.
+    image: ${APP_IMAGE:-fastapi-docker-demo:local}
     build: .
     container_name: fastapi-docker-demo
     env_file:

@@ -1,0 +1,87 @@
+name: Deploy FastAPI demo to EC2
+
+on:
+  push:
+    branches:
+      - production
+    paths:
+      - "devops/docker/fastapi-app/**"
+      - ".github/workflows/deploy-fastapi.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: fastapi-demo-production
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build in ECR and deploy to EC2
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      APP_CONFIG_SECRET_ID: ${{ vars.APP_CONFIG_SECRET_ID }}
+
+    steps:
+      - name: Check out production code
+        uses: actions/checkout@v4
+
+      - name: Authenticate GitHub Actions to AWS
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_GITHUB_ACTIONS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push immutable Docker image
+        id: image
+        env:
+          ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          IMAGE_URI="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          docker build --tag "$IMAGE_URI" devops/docker/fastapi-app
+          docker push "$IMAGE_URI"
+          echo "image_uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
+
+      - name: Configure SSH access to EC2
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.FASTAPI_EC2_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.FASTAPI_EC2_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/fastapi-deploy-key
+          chmod 600 ~/.ssh/fastapi-deploy-key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Pull ECR image and verify health
+        env:
+          EC2_HOST: ${{ secrets.FASTAPI_EC2_HOST }}
+          EC2_USER: ${{ secrets.FASTAPI_EC2_USER }}
+          ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          IMAGE_URI: ${{ steps.image.outputs.image_uri }}
+        run: |
+          ssh -i ~/.ssh/fastapi-deploy-key "$EC2_USER@$EC2_HOST" \
+            "AWS_REGION='$AWS_REGION' ECR_REGISTRY='$ECR_REGISTRY' APP_IMAGE='$IMAGE_URI' APP_CONFIG_SECRET_ID='$APP_CONFIG_SECRET_ID' bash -s" <<'REMOTE_COMMANDS'
+            set -e
+            aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+            docker pull "$APP_IMAGE"
+            docker rm --force fastapi-docker-demo || true
+            docker run --detach \
+              --name fastapi-docker-demo \
+              --env AWS_REGION \
+              --env APP_CONFIG_SECRET_ID \
+              --publish 8000:8000 \
+              --restart unless-stopped \
+              "$APP_IMAGE"
+            curl --fail --retry 10 --retry-delay 3 http://localhost:8000/health
+          REMOTE_COMMANDS
