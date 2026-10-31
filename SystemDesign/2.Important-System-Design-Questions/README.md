@@ -19,6 +19,7 @@ These are the highest-value interview questions for backend engineers. Do them i
 | [13](13-internationalization-and-currency.md) | i18n and Currency | Translation, locale, money display |
 | [14](14-open-telemetry.md) | OpenTelemetry | Traces, spans, request flow |
 | [15](15-frontend-performance-and-interviews.md) | Frontend Performance | DevTools, profiling, interview answers |
+| [16](16-google-docs.md) | Google Docs | Real-time collaboration, OT/CRDT, WebSocket, snapshots |
 
 ## How to practise
 
