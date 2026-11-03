@@ -227,41 +227,11 @@ When the access token expires, use the refresh token to obtain another one.
 
 ---
 
-## Initial synchronization
-
-The first sync creates the local view of Zoom data.
-
-```text
-Connect Zoom account
-      ↓
-Fetch Zoom users/hosts
-      ↓
-For each host, fetch upcoming scheduled meetings
-      ↓
-Fetch the required period of completed meetings
-      ↓
-Fetch registrants or actual participants where required
-      ↓
-Map participants to CRM accounts
-      ↓
-Upsert meetings into Aviso database
-```
-
-For meetings hosted by a user:
-
-```http
-GET /v2/users/{userId}/meetings?type=upcoming
-```
-
-For a user-level integration, `{userId}` can be `me`. For account-wide synchronization, retrieve the permitted users and synchronize each host.
-
 Zoom also provides:
 
 ```http
-GET /v2/users/{userId}/upcoming_meetings
+GET /v2/users/{userId}/upcoming_meetings (only next 24 hours)
 ```
-
-This includes meetings the user hosts or is invited to, but Zoom documents it as covering only the next 24 hours. Do not use it as the only source for a long-range upcoming-meetings page.
 
 ---
 
@@ -351,54 +321,6 @@ Store participants in a separate collection/table when one meeting can contain m
 
 ---
 
-## Total and upcoming meeting counts
-
-The dashboard should normally calculate counts from Aviso's database, not from Zoom in real time.
-
-### Upcoming meetings
-
-```text
-tenantId = current tenant
-accountId = selected account
-startTime > now
-status = scheduled
-```
-
-### Total completed meetings
-
-```text
-tenantId = current tenant
-accountId = selected account
-status = completed
-startTime is inside selected date range
-```
-
-Example application APIs:
-
-```http
-GET /api/accounts/:accountId/calls?status=upcoming
-GET /api/accounts/:accountId/calls?status=completed
-GET /api/accounts/:accountId/call-summary?from=...&to=...
-```
-
-Example response:
-
-```json
-{
-  "totalMeetings": 42,
-  "completedMeetings": 39,
-  "upcomingMeetings": 3,
-  "lastMeetingAt": "2026-09-20T10:00:00Z",
-  "nextMeetingAt": "2026-09-25T10:00:00Z"
-}
-```
-
-For initial backfill, Zoom report/past-meeting APIs can supply completed meetings. After synchronization, MongoDB or the chosen application database should serve the counts efficiently using indexes such as:
-
-```text
-(tenantId, accountIds, status, startTime)
-(tenantId, externalMeetingId, startTime) unique for scheduled occurrences
-(tenantId, meetingUuid) unique when UUID exists
 ```
 
 ---

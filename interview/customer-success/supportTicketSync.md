@@ -1,5 +1,57 @@
 # Support Ticket Synchronization
 
+## Webhook: update without waiting 12 hours
+
+```text
+Agent changes ticket #123: Open → Solved
+                    ↓
+Configured Zendesk trigger calls our webhook URL
+                    ↓
+FastAPI verifies the request and saves a background job
+                    ↓
+Worker fetches the latest ticket from Zendesk
+                    ↓
+Updates ticket #123 in our database
+                    ↓
+Dashboard shows Solved
+```
+
+Configure the webhook and trigger in Zendesk; it does not call our application automatically without setup. Return success after the job is safely recorded. [Zendesk webhooks](https://developer.zendesk.com/documentation/webhooks/)
+
+## Will the 12-hour sync get status changes to existing tickets?
+
+**Yes—fetch tickets created or changed since the last successful checkpoint, not only newly created tickets.**
+
+```text
+08:00 — Sync stores ticket #123 as Open
+11:00 — Agent changes #123 to Solved
+20:00 — Next sync fetches changed tickets
+                    ↓
+Ticket #123 is returned again with its latest status
+                    ↓
+Update the existing row to Solved; do not create a duplicate
+```
+
+Webhooks give quick updates; the scheduled sync catches missed updates. Keep newer source updates if an older job arrives late. The sync gives the latest ticket state, not necessarily every intermediate status change. [Zendesk incremental changes](https://developer.zendesk.com/documentation/api-basics/working-with-data/using-the-incremental-export-api/)
+
+---
+
+```text
+Customer reports a problem by email / help center
+                    ↓
+CSM creates a support ticket in Zendesk
+                    ↓
+Support agent replies and updates status / priority
+                    ↓
+Our integration reads the ticket
+                    ↓
+Maps it to the correct customer account
+                    ↓
+Customer Success dashboard shows unresolved / urgent issues
+                    ↓
+CSM understands customer risk and takes action
+```
+
 ## Objective
 
 Synchronize support tickets from a system such as Zendesk, ServiceNow, or Jira into our application.
