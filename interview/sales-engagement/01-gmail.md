@@ -1,10 +1,8 @@
-# 1. Gmail: Connect and Receive
+# Gmail Connection and Tokens
 
 [Back](README.md)
 
-## Connect Gmail
-
-OAuth means: **Google lets us access the user's Gmail with permission, without giving us their password.**
+## 1. Connect flow
 
 ```mermaid
 sequenceDiagram
@@ -13,65 +11,49 @@ sequenceDiagram
     participant G as Google
     participant D as Database
     U->>A: Click Connect Gmail
-    A-->>U: Redirect to Google consent
-    U->>G: Approve send and read access
-    G->>A: Return temporary code and state
-    A->>A: Check one-use state
+    A-->>U: Open Google consent
+    U->>G: Approve requested access
+    G->>A: Return authorization code and state
+    A->>A: Verify one-use state
     A->>G: Exchange code for tokens
-    G-->>A: Tokens
-    A->>D: Encrypt and save tokens
+    G-->>A: Access token and refresh token when issued
+    A->>D: Encrypt and store credentials
     A-->>U: Connected
 ```
 
-**Setup:** enable Gmail API, create a Web OAuth client, configure consent/test users, and register the exact backend callback URL.
+**Setup:** enable Gmail API, create a Web OAuth client, and register the exact FastAPI callback URL.
 
-Ask for `gmail.send` and `gmail.readonly`. Request `access_type="offline"` so scheduled jobs can run when the user is away. Reading scopes are restricted and may require Google verification. [Scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
+Ask for `gmail.send` to send. Add `gmail.readonly` if receiving/reply detection is required; reading access can require additional Google verification. Request `access_type="offline"` for background jobs.
 
-`state` is a random, short-lived value tied to the app user. Validate and consume it once to prevent connecting an account through a forged callback. A popup is optional; a normal redirect is simpler.
+`state` ties the callback to the app user who started the flow. Validate it once before exchanging the code. The frontend receives connection status, not Google tokens. [Google OAuth](https://developers.google.com/identity/protocols/oauth2/web-server), [scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
 
-### Tokens
+## 2. Access token vs refresh token
 
-| Token | Use |
-| --- | --- |
-| Access token | Short-lived permission to call Gmail. |
-| Refresh token | Get another access token without asking the user again. |
-
-Store tokens only on the backend; encrypt refresh tokens. Preserve the existing refresh token if Google omits a new one. Refresh rejected? Pause work and show “Reconnect Gmail.”
-
-Disconnect: mark disconnected → stop pending sends/watch → revoke access → remove credentials.
-
-### Python names to recognize
-
-| Syntax | Meaning |
-| --- | --- |
-| `Flow.from_client_config(...)` | Configure Google's web OAuth flow. |
-| `flow.authorization_url(...)` | Create the consent URL. |
-| `flow.fetch_token(code=code)` | Exchange callback code for tokens, after state validation. |
-| `credentials.refresh(Request())` | Refresh expired access credentials. |
-| `build("gmail", "v1", credentials=credentials)` | Create a Gmail client. |
-
-Use the **web flow**, not a desktop app's local login flow. [Google OAuth](https://developers.google.com/identity/protocols/oauth2/web-server)
-
-## Receive emails
+| | Access token | Refresh token |
+| --- | --- | --- |
+| Purpose | Call Gmail now. | Obtain another access token. |
+| Lifetime | Short-lived; use its returned expiry. | Longer-lived, but may be revoked. |
+| Storage | Backend only. | Encrypted backend database. |
+| Used by | Worker calling Gmail. | Backend/worker refreshing credentials. |
 
 ```text
-Gmail changes → Google Pub/Sub → FastAPI webhook
-              → save pending sync → worker fetches changes → database → UI
+Job becomes due → access token valid? → send
+                           ↓ expired
+                  use refresh token
+                           ↓
+                  new access token → send
 ```
 
-Gmail notifications are hints, not the full email. Verify Pub/Sub's signed identity and expected audience before accepting them. Acknowledge only after pending work is safely saved.
+Preserve an existing refresh token if Google does not return a new one. If refresh fails permanently, pause that mailbox and show “Reconnect Gmail.” Never log tokens. Disconnect stops future jobs and removes credentials.
 
-| Gmail method | Purpose |
-| --- | --- |
-| `users().watch(...).execute()` | Start mailbox notifications. Renew daily before expiry. |
-| `users().messages().list(...).execute()` | Get message IDs, with pagination. |
-| `users().messages().get(...).execute()` | Fetch one message's details. |
-| `users().history().list(...).execute()` | Get changes since our last saved `historyId`. |
+## 3. Receiving replies
 
-First connection: record a starting checkpoint → import required messages → fetch changes since that checkpoint.
+```text
+Gmail watch → Google Pub/Sub → verified FastAPI webhook
+           → SQS sync job → fetch Gmail changes → save messages
+           → match reply → stop future follow-ups
+```
 
-Later: read checkpoint → fetch all changed-message pages → upsert messages → advance checkpoint **after success**. Keep history IDs as strings. On history `404`, rebuild the required mailbox view.
+Notifications are hints. Workers fetch actual changes using the last saved history checkpoint and advance it only after success. Renew the watch daily and run periodic checks for missed notifications. [Gmail push](https://developers.google.com/workspace/gmail/api/guides/push)
 
-Run sync one mailbox at a time and periodically reconcile missed notifications. Do not advance the sync checkpoint just because a watch renewal returns a newer ID. [Push](https://developers.google.com/workspace/gmail/api/guides/push), [sync](https://developers.google.com/workspace/gmail/api/guides/sync)
-
-**Reply matching:** check inbound sender, mailbox, `In-Reply-To`/`References`, and Gmail thread ID. Do not rely only on the subject. Save once, then stop that prospect's future follow-ups.
+Match replies using mailbox, sender, reply headers, and thread ID. An open/click is only a tracking signal, not proof of a human reply.

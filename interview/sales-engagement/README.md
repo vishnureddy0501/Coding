@@ -1,96 +1,74 @@
-# Sales Engagement — Simple Interview Notes
+# Sales Engagement — High-Level Notes
 
-Help a salesperson send emails, follow up, receive replies, and see the prospect's activity.
+Help salespeople connect Gmail, schedule emails, receive replies, and see customer activity.
 
-**Stack:** frontend → FastAPI → MongoDB → Celery/Redis workers → Gmail.
+**Stack: FastAPI + MongoDB + EventBridge Scheduler + SQS + Python workers.**
 
-These are flow notes, not a complete application. No full code or runnable project is included.
+Read: [Gmail connection and tokens](01-gmail.md) → [AWS scheduling and sending limits](02-aws-scheduling.md).
 
-## Read in order
-
-1. This page: overall design, data, and APIs.
-2. [Gmail](01-gmail.md): connect an account and receive messages.
-3. [Email workflows](02-email-workflows.md): sending, tracking, and follow-ups.
-4. [Jobs and failures](03-jobs-and-reliability.md): workers, safe retries, and scaling.
-5. [Frontend and interview questions](04-frontend-and-interview.md).
-
-## 1. Important words
-
-| Word | Meaning |
-| --- | --- |
-| Prospect | Person the salesperson wants to contact. |
-| Template | Reusable email with fields like `{{firstName}}`. |
-| Sequence | Steps such as “send now, follow up after two days.” |
-| Enrollment | One prospect added to a sequence. |
-| Worker | A separate process doing slow work in the background. |
-| Outbox | Saved pending work, so a crash does not make us forget it. |
-
-## 2. Architecture
+## 1. Architecture
 
 ```mermaid
 flowchart TB
-    U["Frontend"] --> A["FastAPI"]
-    A --> D[("MongoDB: emails and pending work")]
-    D --> P["Dispatcher"]
-    P --> Q[("Redis queue")]
-    Q --> W["Celery workers"]
-    W --> G["Gmail API"]
-    G --> N["Google Pub/Sub"]
-    N -->|Mailbox change| A
-    W -->|Save results| D
+    UI["Frontend"] --> API["FastAPI"]
+    API --> DB[("MongoDB: emails, mailbox tokens, status")]
+    API --> S["EventBridge Scheduler"]
+    S -->|When due| Q["Amazon SQS"]
+    Q --> W["Python workers"]
+    W --> R["Shared sending-limit check"]
+    R -->|Allowed| G["Gmail API"]
+    W -->|Save outcome| DB
+    G --> P["Google Pub/Sub"]
+    P -->|Mailbox changed| API
 ```
 
-FastAPI accepts requests. MongoDB stores business data. Redis holds queued jobs. Workers send emails or fetch mailbox changes.
-
-## 3. What do we store?
-
-| Collection | Main fields / purpose |
+| Part | Responsibility |
 | --- | --- |
-| `prospects` | Email, name, company. |
-| `mailboxes` | Connected Gmail identity, encrypted tokens, token expiry, last sync checkpoint. |
-| `templates` | Subject, content, allowed placeholders. |
-| `sequences` | Ordered steps, delays, business timezone, version. |
-| `enrollments` | Prospect, sequence version, current step, next run time, status. |
-| `emails` | Unique request key, frozen content, due time, status, attempt ID, Gmail IDs, stable email Message-ID. |
-| `messages` | Received/sent Gmail message details, including mailbox ID and reply headers. |
-| `activities` | Sent, reply, open signal, click signal, bounce. |
-| `suppressions` | Addresses that must not receive further outreach. |
-| `tracking_links` | Random token mapped to an email and allowed destination. |
-| `outbox` | Work waiting to reach Celery. |
+| Frontend | Connect Gmail, compose/schedule emails, show status. |
+| FastAPI | Validate requests and save the intended work. |
+| Database | Store messages, schedules, credentials, and outcomes. |
+| EventBridge Scheduler | Decide when a job should enter SQS. |
+| SQS | Hold jobs until workers can handle them. |
+| Worker | Check eligibility, refresh credentials if needed, and send. |
+| Shared rate limiter | Keep all workers within mailbox/project limits. |
 
-Keep a customer/company ID on records and check access on every API. Gmail message IDs must be stored with their mailbox ID.
+Python workers can run in ECS/Fargate, or use Lambda with an SQS trigger. Keep them separate from API requests.
 
-## 4. Main APIs
+## 2. Basic flow
 
-| API | Purpose |
+```text
+User schedules email → save email ID, content, time and status
+                   → create AWS schedule
+                   → due time: SQS gets email ID
+                   → worker checks status, quota and Gmail connection
+                   → send → save Gmail IDs and result → UI updates
+```
+
+Save a pending-schedule marker with the email. Retry schedule creation if AWS is temporarily unavailable. Never lose the intended send because schedule creation failed.
+
+**Status:** scheduled → queued → sending → sent / failed / unknown.
+
+“Sent” means Gmail accepted the request. “Unknown” means the response was lost and needs checking before any resend.
+
+## 3. Frontend
+
+- Gmail connection status and reconnect button.
+- Composer with recipient, subject, template, and chosen sending time.
+- Email list showing queued/sent/failed/unknown.
+- Activity timeline showing replies and optional tracking signals.
+- Poll FastAPI for status initially; add server-pushed updates later.
+
+## 4. Packages: just the essentials
+
+| Package | Purpose |
 | --- | --- |
-| `POST/GET /prospects` | Manage prospects. |
-| `POST/GET /templates` | Manage email templates. |
-| `GET /gmail/connect`, `GET /gmail/callback` | Connect Gmail. |
-| `DELETE /mailboxes/{id}` | Disconnect Gmail. |
-| `POST /emails`, `GET /emails/{id}` | Queue a send and read its progress. |
-| `POST /emails/{id}/cancel` | Cancel before sending starts. |
-| `GET /messages`, `GET /prospects/{id}/activities` | Inbox and timeline. |
-| `POST /sequences`, `POST /sequences/{id}/enrollments` | Create steps and enroll prospects. |
-| `POST /enrollments/{id}/pause` | Stop future steps. |
-| `POST /webhooks/gmail` | Receive verified Pub/Sub notifications. |
-| `GET /track/open/{token}`, `GET /track/click/{token}` | Pixel or redirect tracking. |
-| `GET/POST /unsubscribe/{token}` | Show confirmation / save opt-out. |
+| `fastapi`, `uvicorn` | Backend API and server. |
+| `pydantic` | Validate requests. |
+| `boto3` | EventBridge Scheduler and SQS calls. |
+| `pymongo` | Store business data. |
+| `google-auth-oauthlib`, `google-auth` | Gmail connection and token refresh. |
+| `google-auth-httplib2`, `google-api-python-client` | Google's Python API client/transport. |
+| `cryptography` | Encrypt saved refresh tokens. |
+| `redis`, optional | Shared atomic rate-limit counters across workers. |
 
-Return `202 Accepted` when an email is queued. It does not mean Gmail has sent it.
-
-## 5. Packages: only the useful ones
-
-| Package | Why |
-| --- | --- |
-| `fastapi`, `uvicorn` | HTTP APIs and API server. |
-| `pydantic` | Validate request fields. |
-| `pymongo` | Read/write MongoDB. |
-| `celery[redis]` | Background jobs with Redis as the queue. |
-| `google-auth-oauthlib`, `google-auth` | Google consent flow and token refresh. |
-| `google-api-python-client` | Call Gmail methods. |
-| `cryptography` | Encrypt stored refresh tokens; keep the key separately. |
-
-Python already provides `email.message.EmailMessage` for building email, `base64` for encoding, and `zoneinfo` for timezones.
-
-For synchronous database/Google calls, use normal `def` API handlers or workers. Do not put blocking calls directly inside `async def`. [FastAPI + MongoDB](https://www.mongodb.com/docs/languages/python/pymongo-driver/current/integrations/fastapi-integration/)
+Python's `email`, `base64`, and `zoneinfo` handle message formatting, encoding, and timezones. Celery is unnecessary for this direct SQS-worker design.
