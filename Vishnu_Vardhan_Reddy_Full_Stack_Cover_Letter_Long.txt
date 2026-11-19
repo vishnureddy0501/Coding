@@ -1,0 +1,32 @@
+Vishnu Vardhan Reddy Gujjula
+Software Engineer | Full Stack Developer
++91 9121808980 | vishnureddy8980@gmail.com | India
+
+Dear [Hiring Manager's Name],
+
+I am excited to apply for the [Job Title] role at [Company Name]. I am currently working as a Software Engineer and have 4.2+ years of experience building, improving, and supporting enterprise web applications. During this time, I have worked across frontend development, backend services, databases, messaging systems, cloud infrastructure, and production support. I enjoy understanding the complete problem and taking ownership of a feature from planning and development to deployment and support.
+
+I have strong frontend experience with React.js, Next.js, Vue.js, Vuex, Redux, TypeScript, JavaScript, HTML, CSS, Tailwind CSS, shadcn/ui, Quill.js, Ag-Grid, D3.js, and Highcharts. I have developed responsive user interfaces, reusable components, complex forms, interactive dashboards, charts, data grids, and microfrontend applications. I have also worked on frontend performance by using code splitting, lazy loading, bundle optimization, and better rendering methods. This helped reduce unnecessary loading and made large, data-heavy pages faster and easier to use.
+
+My backend experience includes Python, FastAPI, Node.js, Express.js, Java, Spring Boot, REST APIs, WebSockets, Swagger, Pytest, and Jest. I have built microservices, secure APIs, background jobs, event-driven workflows, and real-time features. I have used Kafka, AWS SQS, and message queues to handle work in the background and keep services independent. I have also used Redis for caching and Elasticsearch for fast search and filtering.
+
+I have worked with MongoDB, PostgreSQL, MySQL, Prisma, and Redis. My work includes designing data flows, improving database access, handling pagination and filters, and building systems that bring data together from different services. I also have experience with authentication, authorization, JWT, OAuth 2.0, RBAC, multi-tenant applications, and secure data access.
+
+In my current role at Aviso AI, I have contributed to customer success, sales engagement, deals, forecasting, and conversational product features. I have worked with product managers, designers, frontend engineers, backend engineers, and support teams. I regularly investigate and fix production issues across the user interface, APIs, Kafka events, Redis cache, Elasticsearch, and database layers.
+
+One of my key projects was a sales engagement platform built with Vue.js, Vuex, FastAPI, MongoDB, AWS SQS, and the Gmail API. It included prospect management, campaign creation, scheduling, email delivery, activity tracking, and CRM synchronization. I helped build an email-processing system that could handle up to 2,000 emails per day with retries and separate failure handling. I also developed a flexible campaign builder and reusable email templates that made campaign setup and email preparation faster.
+
+I also worked on a customer success intelligence platform that gave users one place to view accounts, support tickets, product usage, objectives, action items, and engagement information. I built frontend workflows and FastAPI services for search, filters, pagination, customer health, risk tracking, and account management. I used Redis caching and improved MongoDB access to reduce repeated work and make dashboard responses faster. The system also used tenant-based RBAC to protect customer data.
+
+I have practical cloud and development experience with AWS, Amazon ECS, Amazon EKS, Amazon S3, Amazon CloudWatch, Docker, Kubernetes, CI/CD, Git, GitHub, Postman, Jira, and Confluence. I helped create a separate frontend CDN repository and CI/CD pipeline so frontend builds and releases could happen without being tied to backend deployments. I am comfortable supporting applications after release and working through issues until the real cause is understood and fixed.
+
+Along with full-stack development, I have knowledge of upcoming AI technologies. I have worked with Generative AI, large language models, LangChain, Ollama, prompt and context engineering, structured output, and conversational AI. I also understand RAG pipelines, embeddings, semantic search, vector search, document processing, tool calling, AI agents, agent workflows, and human review steps. My main career focus is frontend, backend, and full-stack engineering, but my AI knowledge is useful when a product needs modern AI-powered features.
+
+I believe my main strengths are full-stack understanding, problem-solving, ownership, and the ability to work across different parts of a product. I care about simple and maintainable code, good user experience, reliable services, and clear teamwork. I am always willing to learn, ask the right questions, and help the team deliver a solution that works well in production.
+
+I am especially interested in [mention a product, project, technology, or reason for applying]. The work described for this role connects well with my experience in [mention two or three skills from the job description]. I would welcome the opportunity to learn more about [Company Name]'s products, engineering challenges, and team. I would be happy to discuss how my experience in frontend development, backend systems, cloud services, and modern AI technologies can contribute to the [Job Title] role.
+
+Thank you for your time and consideration.
+
+Sincerely,
+Vishnu Vardhan Reddy Gujjula

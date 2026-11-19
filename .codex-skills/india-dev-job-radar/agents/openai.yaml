@@ -1,0 +1,4 @@
+interface:
+  display_name: "India Developer Job Radar"
+  short_description: "Fresh matched India developer jobs"
+  default_prompt: "Use $india-dev-job-radar to find my best fresh developer jobs today."

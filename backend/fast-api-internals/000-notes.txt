@@ -1,0 +1,5 @@
+1. fast api dev mode:
+        automatic reload, debugging mode
+
+2. fast api prod mode:
+        no automatic reload, optimized builds for performance.

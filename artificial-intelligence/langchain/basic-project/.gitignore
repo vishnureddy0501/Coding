@@ -1,0 +1,17 @@
+# Local configuration
+**/.env
+
+# Python
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Tool caches and operating-system files
+**/.pytest_cache/
+**/.ruff_cache/
+.DS_Store
+

@@ -1,0 +1,22 @@
+Vishnu Vardhan Reddy Gujjula
+Software Engineer | Full Stack Developer
++91 9121808980 | vishnureddy8980@gmail.com | India
+
+Dear [Hiring Manager's Name],
+
+I am writing to apply for the [Job Title] role at [Company Name]. I am currently working as a Software Engineer and have 4.2+ years of experience building and supporting web applications. I have hands-on knowledge of both frontend and backend development and enjoy taking a feature from an idea to a working product.
+
+On the frontend, I have worked with React.js, Next.js, Vue.js, Vuex, Redux, TypeScript, JavaScript, HTML, CSS, Tailwind CSS, Ag-Grid, D3.js, and Highcharts. I have built responsive user interfaces, dashboards, reusable components, microfrontends, and data-heavy pages. I have also improved page speed through code splitting, lazy loading, bundle optimization, and reducing unnecessary re-renders.
+
+On the backend, I have experience with Python, FastAPI, Node.js, Express.js, Java, Spring Boot, REST APIs, WebSockets, microservices, Kafka, AWS SQS, Redis, Elasticsearch, MongoDB, PostgreSQL, and MySQL. I have built event-driven services, background workflows, secure APIs, caching solutions, and role-based access systems. I also have experience with AWS, Docker, Kubernetes, CI/CD, Git, testing, and production support.
+
+I also have knowledge of upcoming AI technologies, including Generative AI, LLMs, LangChain, RAG, embeddings, vector search, tool calling, and AI agents. While my main focus is full-stack development, this knowledge helps me understand and build modern product features when needed.
+
+I bring strong problem-solving skills, product ownership, and experience working with product managers, designers, and engineering teams. I am interested in [mention a product, project, or reason for applying] and believe my experience can help [Company Name] build reliable and useful products.
+
+I would welcome the opportunity to discuss how my skills match the needs of the [Job Title] role.
+
+Thank you for your time and consideration.
+
+Sincerely,
+Vishnu Vardhan Reddy Gujjula

@@ -1,3 +1,12 @@
+
+In future, you can simply send any of these:
+- [$india-dev-job-radar](/Users/aviso/.codex/skills/india-dev-job-radar/SKILL.md)
+- Run my job radar
+- Jobs now
+- Check again
+- Only show jobs added since the previous check
+
+
 We should solve the leetcode problems in < pow(10, 8) operations
 
 Running a c++ application in vscode:

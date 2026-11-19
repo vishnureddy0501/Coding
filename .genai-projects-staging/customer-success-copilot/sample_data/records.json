@@ -1,0 +1,34 @@
+[
+  {
+    "record_id": "obj-101",
+    "tenant_id": "tenant-1",
+    "module_name": "Objectives",
+    "title": "Improve product adoption",
+    "description": "Increase weekly active users by running onboarding workshops.",
+    "status": "In Progress"
+  },
+  {
+    "record_id": "path-201",
+    "tenant_id": "tenant-1",
+    "module_name": "Success Paths",
+    "title": "Renewal readiness",
+    "description": "Complete executive review and value summary before renewal.",
+    "status": "At Risk"
+  },
+  {
+    "record_id": "action-301",
+    "tenant_id": "tenant-1",
+    "module_name": "Action Items",
+    "title": "Schedule renewal review",
+    "description": "Book a renewal meeting with the executive sponsor next week.",
+    "status": "Open"
+  },
+  {
+    "record_id": "action-999",
+    "tenant_id": "tenant-2",
+    "module_name": "Action Items",
+    "title": "Private tenant action",
+    "description": "This record must never appear for tenant-1.",
+    "status": "Open"
+  }
+]
