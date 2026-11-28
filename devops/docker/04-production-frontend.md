@@ -1,12 +1,13 @@
 # 4. Docker for React
 
-React production code is only HTML, CSS, and JavaScript.
+A React build produces static HTML, CSS, and JavaScript files.
 
-Node.js builds it. Nginx shows it to users.
+Node.js builds the application. The small `serve` package serves the built files.
 
 ```dockerfile
-# Build React
+# Build the React application
 FROM node:22-alpine AS build
+
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -15,41 +16,51 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# Serve React
-FROM nginx:alpine
-COPY --from=build /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Serve the built application
+FROM node:22-alpine
 
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+WORKDIR /app
+
+RUN npm install --global serve@14
+
+COPY --from=build --chown=node:node /app/dist ./dist
+
+USER node
+
+EXPOSE 3000
+
+CMD ["serve", "-s", "dist", "-l", "3000"]
 ```
 
-This uses two steps:
+## How it works
 
 ```text
-Node.js builds React -> Nginx serves the built files
+React source code
+      -> Node.js creates the production build
+      -> serve returns the built files to the browser
 ```
 
-Node.js is not kept in the final image. This makes the image smaller.
+- `npm ci`: installs the exact dependencies from `package-lock.json`.
+- `npm run build`: creates the production files in `dist`.
+- `serve -s`: serves the files and supports React Router page refreshes.
+- `USER node`: runs the application without root access.
 
-## Simple Nginx configuration
+## Build and run
 
-```nginx
-server {
-    listen 80;
-
-    location /api/ {
-        proxy_pass http://backend:8000;
-    }
-
-    location / {
-        root /usr/share/nginx/html;
-        try_files $uri /index.html;
-    }
-}
+```bash
+docker build -t my-frontend:1.0 .
+docker run -d --name my-frontend -p 3000:3000 my-frontend:1.0
 ```
 
-- `/api` goes to FastAPI.
-- Everything else goes to React.
-- `try_files` makes React Router work after page refresh.
+Open `http://localhost:3000`.
 
+## Backend API
+
+The React application runs in the user's browser, so configure it with a backend URL that the browser can reach:
+
+```text
+Local:      http://localhost:8000
+Production: https://api.example.com
+```
+
+Frontend environment values are visible in the browser. Never place passwords or private API keys in them.

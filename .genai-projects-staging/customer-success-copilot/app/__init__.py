@@ -1,1 +1,0 @@
-"""Customer Success Copilot package."""
